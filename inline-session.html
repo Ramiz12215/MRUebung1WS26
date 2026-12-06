@@ -97,6 +97,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
       // XR globals.
       let xrButton = null;
+      let xrButtonNeu = null;
       let xrImmersiveRefSpace = null;
       let xrInlineRefSpace = null;
 
@@ -106,7 +107,9 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       let scene = new Scene();
       let solarSystem = new Gltf2Node({url: 'media/gltf/space/space.gltf'});
       scene.addNode(solarSystem);
-      scene.addNode(new SkyboxNode({url: 'media/textures/milky-way-4k.png'}));
+      let skybox = new SkyboxNode({url: 'media/textures/milky-way-4k.png'});
+      scene.addNode(skybox);
+      let arStartedNeu;
 
       function initXR() {
         xrButton = new WebXRButton({
@@ -114,11 +117,23 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           onEndSession: onEndSession
         });
         document.querySelector('header').appendChild(xrButton.domElement);
+        xrButtonNeu = new WebXRButton({
+    onRequestSession: onRequestSessionNeu,
+    onEndSession: onEndSession,
+    textEnterXRTitle: "START AR",
+    textXRNotFoundTitle: "AR NOT FOUND",
+    textExitXRTitle: "EXIT AR",
+});
+
+document.querySelector('header').appendChild(xrButtonNeu.domElement);
 
         if (navigator.xr) {
           navigator.xr.isSessionSupported('immersive-vr').then((supported) => {
             xrButton.enabled = supported;
           });
+          navigator.xr.isSessionSupported('immersive-ar').then((supported) => {
+    xrButtonNeu.enabled = supported;
+});
 
           // Start up an inline session, which should always be supported on
           // browsers that support WebXR regardless of the available hardware.
@@ -131,6 +146,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       }
 
       function onRequestSession() {
+        arStartedNeu = false;
         return navigator.xr.requestSession('immersive-vr').then((session) => {
           xrButton.setSession(session);
           // Set a flag on the session so we can differentiate it from the
@@ -139,9 +155,19 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           onSessionStarted(session);
         });
       }
-
+function onRequestSessionNeu() {
+    return navigator.xr.requestSession('immersive-ar').then((session) => {
+        xrButtonNeu.setSession(session);
+        session.isImmersive = true;
+        arStartedNeu = true;
+        onSessionStarted(session);
+    });
+}
       function onSessionStarted(session) {
         session.addEventListener('end', onSessionEnded);
+        if (session.isImmersive && arStartedNeu) {
+    skybox.visible = false;
+}
 
         if (!gl) {
           gl = createWebGLContext({
@@ -188,6 +214,11 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           // which XRReferenceSpace is associated with which XRSession.
           if (session.isImmersive) {
             xrImmersiveRefSpace = refSpace;
+            xrImmersiveRefSpace.addEventListener('reset', (evt) => {
+    if (evt.transform) {
+        xrImmersiveRefSpace = xrImmersiveRefSpace.getOffsetReferenceSpace(evt.transform);
+    }
+});
           } else {
             xrInlineRefSpace = refSpace;
           }
