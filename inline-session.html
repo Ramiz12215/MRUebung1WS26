@@ -231,11 +231,13 @@ function onRequestSessionNeu() {
       }
 
       function onSessionEnded(event) {
-        // Only reset the button when the immersive session ends.
-        if (event.session.isImmersive) {
-          xrButton.setSession(null);
-        }
-      }
+  if (event.session.isImmersive) {
+    xrButton.setSession(null);
+    xrButtonNeu.setSession(null);
+    skybox.visible = true;
+    arStartedNeu = false;
+  }
+}
 
       // Called every time a XRSession requests that a new frame be drawn.
       function onXRFrame(t, frame) {
